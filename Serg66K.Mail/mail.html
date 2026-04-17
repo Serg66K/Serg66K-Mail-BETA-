@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Serg66K.Sk — Почта</title>
+    <style>
+        body { 
+            font-family: Tahoma, Arial, sans-serif; margin: 0; 
+            background: url('https://images.unsplash.com/photo-1545147986-a9d6f210df77?fit=crop&w=1920&q=80') no-repeat center center fixed; 
+            background-size: cover; height: 100vh; overflow: hidden;
+        }
+        .glass-layer { background: rgba(255, 255, 255, 0.88); height: 100vh; display: flex; flex-direction: column; backdrop-filter: blur(10px); }
+        
+        /* Шапка */
+        .header { background: #f1f3f5; border-bottom: 1px solid #d5d9de; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .logo { color: #2c3e50; font-size: 24px; font-weight: bold; text-decoration: none; }
+        .logo span { color: #27ae60; }
+
+        /* Стили галочек */
+        .verified-badge, .mail-verified {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #27ae60; color: white; border-radius: 50%; vertical-align: middle; margin-left: 5px;
+            font-weight: bold;
+        }
+        .verified-badge { width: 16px; height: 16px; font-size: 10px; }
+        .mail-verified { width: 12px; height: 12px; font-size: 8px; }
+
+        .top-nav { background: #2c3e50; padding: 8px 20px; color: white; display: flex; gap: 15px; font-size: 12px; }
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        
+        /* Сайдбар */
+        .sidebar { width: 200px; padding: 15px; border-right: 1px solid #ddd; }
+        .write-btn { 
+            background: linear-gradient(to bottom, #fff0a5, #ffbc00); 
+            border: 1px solid #d9a000; padding: 10px; width: 100%; 
+            font-weight: bold; border-radius: 3px; cursor: pointer; margin-bottom: 20px;
+        }
+        .side-link { display: block; padding: 8px; color: #005ff9; cursor: pointer; text-decoration: none; font-size: 13px; }
+        .active { font-weight: bold; color: #333; background: rgba(0,0,0,0.05); }
+
+        /* Почтовый ящик */
+        .mailbox { flex: 1; background: white; margin: 10px; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .toolbar { background: #f1f3f5; padding: 8px 15px; border-bottom: 1px solid #d5d9de; display: flex; gap: 10px; }
+        .btn-clear { background: #ff4d4d; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; font-size: 11px; }
+
+        /* Список писем */
+        .mail-list-container { overflow-y: auto; flex: 1; }
+        .mail-row { display: flex; padding: 12px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+        .mail-row:hover { background: #f5faff; }
+        .mail-row.unread { font-weight: bold; background: #fff; }
+        .from { width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .subject { flex: 1; color: #555; }
+
+        /* Окно Написать */
+        #compose-box { 
+            display: none; position: absolute; bottom: 0; right: 20px; 
+            width: 450px; background: white; border: 1px solid #999; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.2); border-radius: 5px 5px 0 0; z-index: 100;
+        }
+        .comp-header { background: #333; color: white; padding: 10px; display: flex; justify-content: space-between; cursor: pointer; }
+        .comp-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .comp-body input, .comp-body textarea { width: 100%; padding: 8px; border: 1px solid #ddd; box-sizing: border-box; font-family: inherit; }
+        .send-btn { background: #005ff9; color: white; border: none; padding: 12px; cursor: pointer; font-weight: bold; border-radius: 3px; }
+        .send-btn:hover { background: #004ecc; }
+
+        /* Чтение письма */
+        #mail-reader { display: none; padding: 25px; flex: 1; background: white; overflow-y: auto; }
+        .reader-back { color: #005ff9; cursor: pointer; text-decoration: underline; font-size: 13px; }
+        .reader-subject { font-size: 22px; font-weight: bold; margin: 15px 0 5px 0; }
+        .reader-info { color: #666; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eee; }
+        .reader-body { line-height: 1.6; white-space: pre-wrap; font-size: 15px; color: #222; }
+    </style>
+</head>
+<body>
+
+<div class="glass-layer">
+    <div class="header">
+        <a href="#" class="logo" onclick="renderMails()">Serg66K<span>.Sk</span></a>
+        <div>
+            <span id="user-display" style="font-weight: bold;"></span>
+            | <a href="index.html" onclick="localStorage.removeItem('myUser')" style="color:#666; font-size: 12px; text-decoration: none; margin-left: 10px;">выход</a>
+        </div>
+    </div>
+    
+    <div class="top-nav"><span>Почта</span><span>Облако</span><span>Serg66K.Sk VIP System</span></div>
+    
+    <div class="main-layout">
+        <div class="sidebar">
+            <button class="write-btn" onclick="openCompose()">Написать письмо</button>
+            <div class="side-link active" onclick="renderMails()">Входящие</div>
+            <div class="side-link">Спам</div>
+            <div class="side-link">Корзина</div>
+        </div>
+
+        <div class="mailbox">
+            <div class="toolbar" id="main-toolbar">
+                <button onclick="renderMails()">Обновить</button>
+                <button class="btn-clear" onclick="clearMyMails()">🗑 Очистить мои входящие</button>
+            </div>
+
+            <div id="mail-list-area" class="mail-list-container"></div>
+
+            <div id="mail-reader">
+                <span class="reader-back" onclick="closeMail()">← Вернуться ко входящим</span>
+                <div class="reader-subject" id="view-subject"></div>
+                <div class="reader-info" id="view-from"></div>
+                <div class="reader-body" id="view-body"></div>
+            </div>
+
+            <div id="compose-box">
+                <div class="comp-header" onclick="closeCompose()">
+                    <span>Новое сообщение</span>
+                    <span style="font-weight: bold;">×</span>
+                </div>
+                <div class="comp-body">
+                    <input type="text" id="to" placeholder="Кому (логин получателя)">
+                    <input type="text" id="subject" placeholder="Тема">
+                    <textarea id="body" rows="10" placeholder="Текст сообщения..."></textarea>
+                    <button class="send-btn" onclick="sendMail()">Отправить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const currentUser = localStorage.getItem('myUser') || 'Гость';
+    
+    // Проверка на VIP-статус (Serg66K или Artem67K)
+    function isVIP(name) {
+        const vipList = ['serg66k', 'artem67k'];
+        return vipList.includes(name.toLowerCase());
+    }
+
+    function initUser() {
+        const userDisplay = document.getElementById('user-display');
+        const badge = isVIP(currentUser) ? ' <span class="verified-badge">✔</span>' : '';
+        userDisplay.innerHTML = currentUser + '@serg66k.sk' + badge;
+    }
+
+    function getGlobalMails() {
+        const stored = localStorage.getItem('globalMailbox');
+        if (!stored) {
+            return [{
+                id: 1,
+                to: currentUser,
+                from: 'Serg66K',
+                subject: 'Добро пожаловать!',
+                body: 'Привет!\nЭто твоя новая почтовая система Serg66K.Sk.\nЗдесь ты можешь отправлять сообщения другим пользователям.',
+                unread: true
+            }];
+        }
+        return JSON.parse(stored);
+    }
+
+    function renderMails() {
+        initUser();
+        const allMails = getGlobalMails();
+        const listArea = document.getElementById('mail-list-area');
+        
+        document.getElementById('mail-reader').style.display = 'none';
+        document.getElementById('main-toolbar').style.display = 'flex';
+        listArea.style.display = 'block';
+        listArea.innerHTML = '';
+        
+        const myMails = allMails.filter(m => m.to.toLowerCase() === currentUser.toLowerCase());
+
+        if (myMails.length === 0) {
+            listArea.innerHTML = '<p style="padding:40px; color:#999; text-align:center; font-style: italic;">У вас нет новых сообщений.</p>';
+            return;
+        }
+
+        myMails.reverse().forEach((m) => {
+            const row = document.createElement('div');
+            row.className = 'mail-row' + (m.unread ? ' unread' : '');
+            row.onclick = () => readMail(m);
+
+            const vTag = isVIP(m.from) ? '<span class="mail-verified">✔</span>' : '';
+
+            row.innerHTML = `
+                <div class="from">${m.from}${vTag}</div>
+                <div class="subject">${m.subject}</div>
+            `;
+            listArea.appendChild(row);
+        });
+    }
+
+    function sendMail() {
+        const to = document.getElementById('to').value.trim();
+        const sub = document.getElementById('subject').value || '(без темы)';
+        const txt = document.getElementById('body').value;
+
+        if(!to) {
+            alert("Укажите получателя!");
+            return;
+        }
+
+        let allMails = JSON.parse(localStorage.getItem('globalMailbox')) || getGlobalMails();
+        
+        allMails.push({
+            id: Date.now(),
+            to: to,
+            from: currentUser,
+            subject: sub,
+            body: txt,
+            unread: true
+        });
+
+        localStorage.setItem('globalMailbox', JSON.stringify(allMails));
+        
+        document.getElementById('to').value = '';
+        document.getElementById('subject').value = '';
+        document.getElementById('body').value = '';
+        closeCompose();
+        
+        alert("Отправлено пользователю " + to);
+        renderMails();
+    }
+
+    function readMail(mail) {
+        document.getElementById('mail-list-area').style.display = 'none';
+        document.getElementById('main-toolbar').style.display = 'none';
+        document.getElementById('mail-reader').style.display = 'block';
+
+        const vTag = isVIP(mail.from) ? '<span class="mail-verified">✔</span>' : '';
+        
+        document.getElementById('view-subject').innerText = mail.subject;
+        document.getElementById('view-from').innerHTML = 'От: <b>' + mail.from + '</b>' + vTag + ' &lt;' + mail.from.toLowerCase() + '@serg66k.sk&gt;';
+        document.getElementById('view-body').innerText = mail.body;
+
+        let allMails = getGlobalMails();
+        allMails = allMails.map(m => m.id === mail.id ? {...m, unread: false} : m);
+        localStorage.setItem('globalMailbox', JSON.stringify(allMails));
+    }
+
+    function closeMail() { renderMails(); }
+    function openCompose() { document.getElementById('compose-box').style.display = 'block'; }
+    function closeCompose() { document.getElementById('compose-box').style.display = 'none'; }
+
+    function clearMyMails() {
+        if(confirm("Удалить все ваши входящие?")) {
+            let allMails = getGlobalMails();
+            allMails = allMails.filter(m => m.to.toLowerCase() !== currentUser.toLowerCase());
+            localStorage.setItem('globalMailbox', JSON.stringify(allMails));
+            renderMails();
+        }
+    }
+
+    if (!localStorage.getItem('myUser')) {
+        window.location.href = "index.html";
+    } else {
+        renderMails();
+    }
+</script>
+</body>
+</html>
